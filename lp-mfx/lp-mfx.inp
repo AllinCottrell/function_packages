@@ -17,8 +17,12 @@ end function
 
 function void lp_mfx_fixlist (list L)
     matrix m = _listinfo(L, 2)
+    matrix lvec = L
     string s
     loop foreach i L -q
+        if lvec[i] == 0
+            continue
+        endif
         if m[i,1] == 0
             if m[i,3] > 0
                 s = sprintf("= %s squared", varname(L[m[i,3]]))
@@ -135,16 +139,15 @@ function matrix didx_dx (const matrix b, const matrix x, const matrix m)
         if m[i,3] > 0
             # handle squared term
             sj += 2 * b[m[i,3]]*x[j]
-        else
-            c = 4
-            loop while c < cmax
-                if m[i,c] > 0
-                    # handle interaction
-                    sj += b[m[i,c+1]] * x[m[i,c]]
-                endif
-                c += 2
-            endloop
         endif
+        c = 4
+        loop while c < cmax
+            if m[i,c] > 0
+                # handle interaction
+                sj += b[m[i,c+1]] * x[m[i,c]]
+            endif
+            c += 2
+        endloop
         s[i] = sj
     endloop
 
@@ -264,7 +267,7 @@ function matrix ordered_dpj_dx (const matrix theta "parameter estimates",
 
     # Computes the "slope" of the probability that each outcome
     # occurs, with respect to each primary regressor. Assumes a
-    # "condensed" m matrix
+    # "condensed" @m matrix
 
     scalar k = cols(x)
     matrix b = theta[1:k]
@@ -274,7 +277,7 @@ function matrix ordered_dpj_dx (const matrix theta "parameter estimates",
     matrix dp = zeros(ny, k)
     matrix s = didx_dx(b, x, m)
 
-    loop i=1..k -q
+    loop i=1..k
         loop j=1..ny -q
             if j == 1
                 dp[j,i] = -s[i] * dfc[1]
@@ -286,7 +289,7 @@ function matrix ordered_dpj_dx (const matrix theta "parameter estimates",
         endloop
     endloop
 
-    loop i=1..k -q
+    loop i=1..k
         if m[i,2] == 1
             # handle dummy variable
             matrix xd = dumx(m, x, i)
@@ -347,10 +350,10 @@ function matrix atmeans_vec (list XL, const matrix m,
     loop foreach i XL
         if varnum(XL.$i) > 0
             if m[i,1] == 0 && m[i,3] > 0
-                # squared term: use square of mean
+                # a squared term: use square of mean
                 x[i] = mean(XL[m[i,3]])^2
             elif m[i,1] == 0 && m[i,4] > 0
-                # interaction term(s): use product of means
+                # an interaction term: use product of means
                 x[i] = mean(XL[m[i,4]]) * mean(XL[m[i,5]])
                 c = 6
                 loop while c < cmax
@@ -358,7 +361,7 @@ function matrix atmeans_vec (list XL, const matrix m,
                     c += 2
                 endloop
             else
-                # regular term: use own mean
+                # a regular term: use own mean
                 x[i] = mean(XL[i])
             endif
             if m[i,2] > 0
@@ -384,14 +387,10 @@ function bundle unitary_atvals_mfx (const bundle mod,
     string method = exists(x) ? "atvals" : "atmeans"
     bundle ret = unitary_bundle_from_mod(mod, method)
     list XL = mod.xlist
-    series sample = mod.sample
     scalar dist = ret.dist
     scalar lmax = inbundle(ret, "lmax") ? ret.lmax : 0
 
-    # ensure we're using the model's estimation sample
-    smpl sample --dummy
-
-    matrix m = _listinfo(XL)
+    matrix m = _listinfo(XL, 2) # go by data, not labels?
     if method == "atmeans"
         matrix x = atmeans_vec(XL, m, &ret)
     endif
@@ -429,7 +428,6 @@ function bundle unitary_average_mfx (const bundle mod, bool perobs[0],
 
     bundle ret = unitary_bundle_from_mod(mod, "average")
     list XL = mod.xlist
-    series sample = mod.sample
     scalar dist = ret.dist
     scalar lmax = inbundle(ret, "lmax") ? ret.lmax : 0
 
@@ -443,8 +441,6 @@ function bundle unitary_average_mfx (const bundle mod, bool perobs[0],
 
     ret.method = perobs ? "perobs" : "average"
     scalar do_se = !perobs && !skip_se
-
-    smpl sample --dummy
     scalar T = $nobs
 
     matrix m = _listinfo(XL, 1)
@@ -498,10 +494,6 @@ function bundle multi_atvals_mfx (const bundle mod,
                                   const matrix x[null],
                                   bool skip_se[0])
 
-    # ensure we're using the model's estimation sample
-    series sample = mod.sample
-    smpl sample --dummy
-
     string method = exists(x) ? "atvals" : "atmeans"
     bundle ret = multi_bundle_from_mod(mod, method)
     list XL = mod.xlist
@@ -510,7 +502,7 @@ function bundle multi_atvals_mfx (const bundle mod,
     ny = ret.n_outcomes
     ordered = (ret.model == "Ordered")
 
-    matrix m = _listinfo(XL)
+    matrix m = _listinfo(XL, 2)
     if method == "atmeans"
         matrix x = atmeans_vec(XL, m, &ret)
     endif
@@ -568,9 +560,6 @@ end function
 
 function bundle multi_average_mfx (const bundle mod, bool skip_se[0])
 
-    # ensure we're using the model's estimation sample
-    series sample = mod.sample
-    smpl sample --dummy
     scalar T = $nobs
 
     bundle ret = multi_bundle_from_mod(mod, "average")
@@ -722,8 +711,7 @@ function scalar lp_mfx_precheck (void)
 end function
 
 function bundle lp_mfx_atx (const bundle mod "model",
-                            const matrix x "at values",
-                            bool skip_se[0] "no standard errors")
+                            const matrix x "at values")
 
     string cmd = mod.command
     if cmd != "logit" && cmd != "probit" && cmd != "logistic"
@@ -735,13 +723,17 @@ function bundle lp_mfx_atx (const bundle mod "model",
     if rows(x) != 1 || cols(x) != rows(mod.vcv)
         funcerr "invalid x matrix"
     endif
+    
+    # ensure that we're using the model's sample range
+    series msample = mod.sample
+    smpl msample --dummy    
 
-    bundle b = null
+    bundle b = empty
 
     if inbundle(mod, "multinom") || inbundle(mod, "ordered")
-        b = multi_atvals_mfx(mod, x, skip_se)
+        b = multi_atvals_mfx(mod, x, 0)
     else
-        b = unitary_atvals_mfx(mod, x, skip_se)
+        b = unitary_atvals_mfx(mod, x, 0)
     endif
 
     return b
@@ -758,7 +750,11 @@ function bundle lp_mfx (const bundle mod "model",
         funcerr "random effects probit is not supported"
     endif
 
-    bundle b = null
+    # ensure that we're using the model's sample range
+    series msample = mod.sample
+    smpl msample --dummy
+
+    bundle b = empty
 
     if inbundle(mod, "multinom") || inbundle(mod, "ordered")
         if mode == 1

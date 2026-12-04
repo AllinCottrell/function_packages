@@ -20,6 +20,10 @@ zipfile: $(PKG).gfn doc/$(PKG).pdf
 	cp $(PKG).gfn doc/$(PKG).pdf ./$(PKG)/ && \
 	zip -r $(PKG).zip $(PKG)
 
+install-gfn: $(PKG).gfn
+	mkdir -p $(DESTDIR)$(PKGDIR)
+	$(INSTALL_DATA) $(PKG).gfn $(DESTDIR)$(PKGDIR)
+
 install: $(PKG).gfn doc/$(PKG).pdf
 	mkdir -p $(DESTDIR)$(PKGDIR)
 	$(INSTALL_DATA) $(PKG).gfn $(DESTDIR)$(PKGDIR)

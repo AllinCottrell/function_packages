@@ -5,7 +5,7 @@ open greene19_1.gdt -q
 
 series iact = GPA*TUCE
 logit GRADE 0 GPA TUCE PSI iact
-bundle b = binary_mfx(GRADE, $xlist, $coeff, $vcv, $sample, 1)
+bundle b = lp_mfx($model, 1)
 lp_mfx_print(&b)
 
 /*
@@ -17,7 +17,7 @@ end foreign
 
 series iact = GPA*PSI
 logit GRADE 0 GPA TUCE PSI iact
-bundle b = binary_mfx(GRADE, $xlist, $coeff, $vcv, $sample, 1)
+bundle b = lp_mfx($model, 1)
 lp_mfx_print(&b)
 
 /*
@@ -30,7 +30,7 @@ end foreign
 series iact = GPA*PSI
 logit GRADE 0 GPA TUCE PSI iact
 bundle mod = $model
-bundle b = unitary_avg_mfx(mod,0)
+bundle b = lp_mfx(mod, 2)
 lp_mfx_print(&b)
 eval b
 

@@ -5,13 +5,13 @@ open greene19_1.gdt -q
 
 series GPA2 = GPA^2
 logit GRADE 0 GPA GPA2 TUCE PSI
-bundle b = lp_mfx(GRADE, $xlist, $coeff, $vcv, $sample, 1)
+bundle b = lp_mfx($model, 1)
 lp_mfx_print(&b)
-bundle b = unitary_avg_mfx($model, 0)
+bundle b = lp_mfx($model, 2)
 lp_mfx_print(&b)
 
 foreign language=stata --send-data
-  quietly logit grade gpa c.gpa#c.gpa tuce psi
-  margins, dydx(gpa tuce) atmeans
-  margins, dydx(gpa tuce)
+  quietly logit grade gpa c.gpa#c.gpa tuce i.psi
+  margins, dydx(gpa tuce psi) atmeans
+  margins, dydx(gpa tuce psi)
 end foreign

@@ -9,7 +9,7 @@ smpl Status > 0 --restrict
 set seed 3335411
 series x = normal()
 probit Vote 0 CPI x
-bundle b = ordered_mfx(Vote, $xlist, $coeff, $vcv, $sample, 2)
+bundle b = lp_mfx($model, 2)
 lp_mfx_print(&b)
 
 foreign language=stata --send-data

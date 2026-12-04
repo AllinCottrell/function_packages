@@ -5,16 +5,22 @@ open ooballot -q
 # restrict to 'P' and 'O' countries
 smpl Status > 0 --restrict
 
+# number of possible outcomes
+ny = nelem(values(Vote))
+
 # ordered probit
 list XL = CPI
 probit Vote XL
 matrix X = {XL}
-matrix Poo = zeros($T, 1)
-loop t=1..$T -q
-  Poo[t,] = ordered_dpj_dx($coeff, XL, X[t,], 1, 4, 2)
-  eval Poo[t,]
+matrix Pslope = zeros($T, ny)
+matrix lim = _listinfo(XL, 3)
+print lim
+loop t=1..$T
+  Pslope[t,] = ordered_dpj_dx($coeff, X[t,], 4, lim, 2)'
 endloop
-eval meanc(Poo)
+
+print Pslope
+eval meanc(Pslope)
 
 
 

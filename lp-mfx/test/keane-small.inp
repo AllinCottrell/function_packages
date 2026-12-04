@@ -1,9 +1,9 @@
 include ../lp-mfx.inp
 
 open keane.gdt -q
-smpl (year==87) --restrict
-set seed 33117
-smpl 80 --random
+smpl year==87 --restrict --permanent
+set seed 331178866
+smpl 500 --random
 logit status 0 educ exper expersq black --multinomial
 bundle b = lp_mfx($model)
 lp_mfx_print(&b)

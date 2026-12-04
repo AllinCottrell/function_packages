@@ -1,10 +1,10 @@
 author = Allin Cottrell
 email = cottrell@wfu.edu
-version = 1.0
-date = 2026-07-26
+version = 1.2
+date = 2026-12-04
 description = logit/probit marginal effects
 tags = C25
-min-version = 2022b
+min-version = 2026d
 gui-main = GUI_lp_mfx
 label = Marginal effects
 menu-attachment = MODELWIN/Analysis

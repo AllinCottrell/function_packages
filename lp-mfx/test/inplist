@@ -6,7 +6,7 @@ greene-mfx.inp
 guitest.inp
 keane-stata2.inp
 keane-stata.inp
-logistic-mfx2.inp # 'binary_all_mfx' is undefined
+logistic-mfx2.inp
 logistic-mfx.inp
 mroz-mfx.inp
 mtest.inp

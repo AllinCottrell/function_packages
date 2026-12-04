@@ -7,7 +7,7 @@ bundle b = lp_mfx($model)
 lp_mfx_print(&b)
 
 foreign language=stata --send-data
-  mlogit status educ exper c.exper#c.exper i.black
+  mlogit status educ exper c.exper#c.exper i.black, base(1)
   margins, dydx(educ exper black) predict(outcome(1)) atmeans
   margins, dydx(educ exper black) predict(outcome(2)) atmeans
   margins, dydx(educ exper black) predict(outcome(3)) atmeans
