@@ -1,0 +1,31 @@
+set verbose off
+open mroz87.gdt -q
+include ../lp-mfx.inp
+
+series WA2 = WA^2
+series WAWE = WA*WE
+series D = HE > 12
+list X = KL6 K618 WA WA2 WE WAWE D
+probit LFP 0 X --p-values
+
+# effects at means
+bundle b = lp_mfx($model, 1)
+lp_mfx_print(&b)
+
+# average marginal effects
+bundle b = lp_mfx($model, 2)
+lp_mfx_print(&b)
+
+# effects at specified x-vector
+# matrix x = {1, 0, 0, 30, 900, 15, 0, 1}
+# bundle b = lp_mfx_atx($model, x)
+# lp_mfx_print(&b)
+
+foreign language=stata --send-data
+  quietly probit lfp kl6 k618 wa c.wa#c.wa we c.wa#c.we i.d
+  margins, dydx(kl6 k618 wa we d) atmeans
+  margins, dydx(kl6 k618 wa we d)
+end foreign
+
+
+

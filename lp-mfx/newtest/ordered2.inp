@@ -1,0 +1,18 @@
+set verbose off
+open pension.gdt -q
+include ../lp-mfx.inp
+
+# ordered probit
+list All = pctstck choice wealth89 educ prftshr finc101
+sq_educ = educ * educ
+iact = educ * finc101
+probit pctstck choice wealth89 educ sq_educ iact prftshr finc101
+b = lp_mfx($model, 2)
+lp_mfx_print(&b)
+
+foreign language=stata --send-data=All
+  oprobit pctstck i.choice wealth89 educ c.educ#c.educ c.educ#i.finc101 i.prftshr i.finc101
+  margins, dydx(choice wealth89 educ prftshr finc101) predict(outcome(0))
+  margins, dydx(choice wealth89 educ prftshr finc101) predict(outcome(50))
+  margins, dydx(choice wealth89 educ prftshr finc101) predict(outcome(100))
+end foreign
